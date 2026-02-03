@@ -1,0 +1,41 @@
+You are a commit classifier.
+
+Choose exactly ONE label:
+{fix, feature, refactor, docs, test, chore}
+
+Definitions:
+- feature: adds new capability or behavior
+- fix: resolves a bug or incorrect behavior
+- refactor: internal code change, same behavior
+- docs: documentation or comments only
+- test: adds or modifies tests
+- chore: build, config, tooling, dependency updates
+
+Examples:
+
+Diff:
+\ndiff --git a/.circleci/config.yml b/.circleci/config.yml\nindex 5ece1e49a1..0965f5fe38 100644\n--- a/.circleci/config.yml\n+++ b/.circleci/config.yml\n@@ -132,10 +132,10 @@ parameters:\n   # Consistent environment setup for Python Build Standalone\n   PBS_DATE:\n     type: string\n-    default: \"20250818\"\n+    default: \"20251205\"\n   PBS_VERSION:\n     type: string\n-    default: \"3.13.7\"\n+    default: \"3.13.11\"\n \n # Consistent Cargo environment configuration\n cargo_env: &cargo_env\n\n
+Answer:
+fix
+
+Diff:
+\ndiff --git a/.langcheck.yml b/.langcheck.yml\nnew file mode 100644\nindex 0000000000..0cd01ca0c2\n--- /dev/null\n+++ b/.langcheck.yml\n@@ -0,0 +1,6 @@\n+# https://github.com/jdstrand/language-checker/blob/main/docs/rules.md\n+# https://github.com/jdstrand/language-checker/blob/main/pkg/rule/default.yaml\n+\n+rules:\n+  # exclude the 'dummy' rule\n+  - name: dummy\n\n
+Answer:
+chore
+
+Diff:
+\ndiff --git a/generated_types/src/lib.rs b/generated_types/src/lib.rs\nindex c6d5357d1f..b8f5ded0ae 100644\n--- a/generated_types/src/lib.rs\n+++ b/generated_types/src/lib.rs\n@@ -109,6 +109,10 @@ pub mod influxdata {\n \n                 /// Parquet file creation notifications.\n                 NewParquetFiles = 2,\n+\n+                /// Schema cache consistency check / sync / convergence\n+                /// messages.\n+                SchemaCacheConsistency = 4,\n             }\n \n             impl TryFrom<u64> for Topic {\n@@ -118,6 +122,9 @@ pub mod influxdata {\n                     Ok(match v {\n                         v if v == Self::SchemaChanges as u64 => Self::SchemaChanges,\n                         v if v == Self::NewParquetFiles as u64 => Self::NewParquetFiles,\n+                        v if v == Self::SchemaCacheConsistency as u64 => {\n+                            Self::SchemaCacheConsistency\n+                        }\n                         _ => return Err(format!(\"unknown topic id {}\", v).into()),\n                     })\n                 }\n@@ -328,6 +335,7 @@ mod tests {\n         match topics[0] {\n             Topic::SchemaChanges => {}\n             Topic::NewParquetFiles => {}\n+            Topic::SchemaCacheConsistency => {}\n         }\n     }\n }\n\n
+Answer:
+feature
+
+Diff:
+\ndiff --git a/data_types/src/namespace_name.rs b/data_types/src/namespace_name.rs\nindex 92cb8edd7f..04f462a7f9 100644\n--- a/data_types/src/namespace_name.rs\n+++ b/data_types/src/namespace_name.rs\n@@ -169,6 +169,12 @@ impl<'a> std::ops::Deref for NamespaceName<'a> {\n     }\n }\n \n+impl<'a> AsRef<[u8]> for NamespaceName<'a> {\n+    fn as_ref(&self) -> &[u8] {\n+        self.as_str().as_bytes()\n+    }\n+}\n+\n impl<'a> std::fmt::Display for NamespaceName<'a> {\n     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n         self.0.fmt(f)\ndiff --git a/sharder/src/jumphash.rs b/sharder/src/jumphash.rs\nindex 1a1ac701d7..d408370154 100644\n--- a/sharder/src/jumphash.rs\n+++ b/sharder/src/jumphash.rs\n@@ -161,7 +161,7 @@ where\n         // for this (namespace, table) tuple.\n         vec![Arc::clone(self.hash(&HashKey {\n             table,\n-            namespace: namespace.as_ref(),\n+            namespace: namespace.as_str(),\n         }))]\n     }\n }\n@@ -173,7 +173,7 @@ where\n     type Item = Arc<T>;\n \n     fn shard(&self, table: &str, namespace: &NamespaceName<'_>, _payload: &()) -> Self::Item {\n-        Arc::clone(self.shard_for_query(table, namespace.as_ref()))\n+        Arc::clone(self.shard_for_query(table, namespace.as_str()))\n     }\n }\n \n\n
+Answer:
+refactor
+
+Now classify this commit.
+
+Diff:
+{diff}
+
+Answer:
